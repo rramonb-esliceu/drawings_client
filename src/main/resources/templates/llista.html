@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Dibuixos</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body class="dashboard">
+    <h1 class="page-title">Dashboard</h1>
+    <a class="logout" href="/logout"><button class="btn btn-secondary">Tanca la sessió</button></a>
+    <a class="filter" href="/llista">Tots els dibuixos</a>
+    <a class="filter" href="/llista?soloMeus=true">Els meus dibuixos</a>
+    <a class="filter" href="/paperera">Paperera</a>
+    <p>Ets l'usuari <strong th:text="${usuariActual}"></strong></p>
+    <table class="tbl">
+        <thead>
+            <tr>
+                <th>Nom del dibuix</th>
+                <th>Nº d'objetes</th>
+                <th>Autor</th>
+                <th>Creació</th>
+                <th>Modificació</th>
+                <th>Permís</th>
+                <th>Acció</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="dibuix : ${llistaDibuixos}">
+                <td th:text="${dibuix.nom}"></td>
+                <td th:text="${#lists.size(dibuix.formes)}"></td>
+                <td th:text="${dibuix.usuari.username}"></td>
+                <td th:text="${#temporals.format(dibuix.dataCreacio, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                <td th:text="${#temporals.format(dibuix.dataModificacio, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                <td th:text="${dibuix.access}"></td>
+                <td class="actions-cell">
+                    <div class="actions" th:if="${dibuix.access.name() == 'OWNER' or dibuix.access.name() == 'WRITE'}">
+                        <a th:href="@{/editor/{id}(id=${dibuix.id})}"><button class="btn btn-small">Editar</button></a>
+
+                        <form class="inline-form" method="post"
+                              th:if="${dibuix.access.name() == 'OWNER'}"
+                              th:action="@{/llista/delete/{id}(id=${dibuix.id})}">
+                            <button class="btn btn-small btn-danger" type="submit">Esborrar</button>
+                        </form>
+                        <form class="inline-form" method="post"
+                              th:unless="${dibuix.access.name() == 'OWNER' or dibuix.public}"
+                              th:action="@{/llista/desvincula/{id}(id=${dibuix.id})}"
+                              onsubmit="return confirm('Deixaràs de tenir accés a aquest dibuix. Vols continuar?')">
+                            <button class="btn btn-small btn-secondary" type="submit">Desvincular</button>
+                        </form>
+                        <form class="inline-form" method="post" th:action="@{/llista/copia/{id}(id=${dibuix.id})}">
+                            <button class="btn btn-small btn-secondary" type="submit">Copiar</button>
+                        </form>
+                        <div th:if="${dibuix.access.name() == 'OWNER'}">
+                            <button class="btn btn-small btn-secondary" type="button"
+                                onclick="this.nextElementSibling.showModal()">Compartir</button>
+
+                            <dialog class="share-dialog">
+                                <h3>Compartir «<span th:text="${dibuix.nom}"></span>»</h3>
+
+                                <form method="post" th:action="@{/llista/share/{id}(id=${dibuix.id})}">
+                                    <p>Compartir amb un usuari:</p>
+                                    <input type="text" name="username" placeholder="Nom d'usuari" required>
+                                    <select name="permis">
+                                        <option value="READ">Lectura</option>
+                                        <option value="WRITE">Escriptura</option>
+                                    </select>
+                                    <button class="btn btn-small btn-primary" type="submit">Compartir</button>
+                                </form>
+
+                                <hr>
+
+                                <form method="post" th:action="@{/llista/public/{id}(id=${dibuix.id})}">
+                                    <p>Estat actual:
+                                        <strong
+                                            th:text="${dibuix.public} ? 'Públic (lectura per a tothom)' : 'Privat'"></strong>
+                                    </p>
+                                    <input type="hidden" name="isPublic" th:value="${!dibuix.public}">
+                                    <button class="btn btn-small btn-secondary" type="submit"
+                                        th:text="${dibuix.public} ? 'Fer privat' : 'Fer públic'"></button>
+                                </form>
+
+                                <form method="dialog" style="margin-top:15px">
+                                    <button class="btn btn-small" type="submit">Tancar</button>
+                                </form>
+                            </dialog>
+                        </div>
+                    </div>
+
+                    <div class="actions"
+                        th:unless="${dibuix.access.name() == 'OWNER' or dibuix.access.name() == 'WRITE'}">
+                        <a th:href="@{/editor/{id}(id=${dibuix.id})}"><button
+                                class="btn btn-small btn-secondary">Visualitzar</button></a>
+                        <form class="inline-form" method="post" th:action="@{/llista/copia/{id}(id=${dibuix.id})}">
+                            <button class="btn btn-small btn-secondary" type="submit">Copiar</button>
+                        </form>
+                        <form class="inline-form" method="post"
+                              th:unless="${dibuix.public}"
+                              th:action="@{/llista/desvincula/{id}(id=${dibuix.id})}"
+                              onsubmit="return confirm('Deixaràs de tenir accés a aquest dibuix. Vols continuar?')">
+                            <button class="btn btn-small btn-secondary" type="submit">Desvincular</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <a class="create" href="/editor/nou"><button class="btn btn-primary">Crear Nou Dibuix</button></a>
+</body>
+
+</html>

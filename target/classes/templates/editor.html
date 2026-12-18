@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ca" xmlns:th="http://www.w3.org/1999/xhtml">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editor de dibuixos</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body class="editor">
+    <nav class="topbar">
+        <h1 class="page-title">Canvas</h1>
+        <div class="nav-actions">
+            <a href="/editor/nou"><button class="btn btn-primary">Nou dibuix</button></a>
+            <a href="/llista"><button class="btn btn-secondary">Llista de dibuixos</button></a>
+            <button class="btn btn-secondary" type="button" id="btnAjuda" title="Dreceres de teclat (?)">Dreceres</button>
+            <a href="/logout"><button class="btn btn-secondary">Tanca la sessió</button></a>
+        </div>
+    </nav>
+    <p class="save-status" id="estatDesat" th:if="${potEscriure}"></p>
+    <div class="version-banner" id="bannerVersio" style="display:none">
+        Estàs veient una versió anterior (només lectura). Per recuperar-la, prem «Restaura» a l'historial.
+        <button class="btn btn-small btn-secondary" type="button" id="btnTornaActual">Torna a la versió actual</button>
+    </div>
+    <div class="meta">
+        <div class="field field-name">
+            <p>Nom del dibuix:</p>
+            <input class="input" th:disabled="${!potEscriure}" type="text" id="nomDibuix" th:value="${dibuix?.nom}">
+        </div>
+        <div class="meta-view">
+            <button class="btn btn-secondary btn-zoom" type="button" id="btnZoomMenys" title="Allunya (Ctrl + roda)"
+                aria-label="Allunya">−</button>
+            <span class="zoom-nivell" id="nivellZoom">100%</span>
+            <button class="btn btn-secondary btn-zoom" type="button" id="btnZoomMes" title="Apropa (Ctrl + roda)"
+                aria-label="Apropa">+</button>
+            <button class="btn btn-secondary" type="button" id="btnZoomReinicia"
+                title="Torna al 100% i recentra el dibuix">Restableix</button>
+        </div>
+        <div class="meta-size">
+            <div class="field">
+                <p>Amplada:</p>
+                <input class="input" th:disabled="${!potEscriure}" type="number" id="amplada" min="1" max="800"
+                    th:value="${dibuix != null ? dibuix.amplada : 800}">
+            </div>
+            <div class="field">
+                <p>Alçada:</p>
+                <input class="input" th:disabled="${!potEscriure}" type="number" id="alcada" min="1" max="600"
+                    th:value="${dibuix != null ? dibuix.alcada : 600}">
+            </div>
+        </div>
+    </div>
+    <div class="workspace">
+        <canvas class="lienzo" id="canvas" th:width="${dibuix != null ? dibuix.amplada : 800}"
+            th:height="${dibuix != null ? dibuix.alcada : 600}"></canvas>
+        <div class="objects-panel">
+            <h3>Llista d'objectes</h3>
+            <p class="hint" th:if="${potEscriure}">Shift+clic o arrossega un rectangle (eina «Seleccionar / Editar») per seleccionar-ne diversos. Arrossega els objectes de la llista per canviar-ne les capes: a dalt, al davant; a baix, al fons.</p>
+            <ul id="objectes">
+            </ul>
+            <div class="props-panel" id="panellMultiple" style="display:none">
+                <h3 id="textMultiple">Selecció múltiple</h3>
+                <label class="prop-field">Color
+                    <input class="color-input" type="color" id="multiColor">
+                </label>
+                <button class="btn btn-danger btn-small" type="button" id="btnBorraSeleccio">Esborra la selecció</button>
+            </div>
+            <div class="props-panel" id="panellPropietats" style="display:none">
+                <h3>Propietats de l'objecte</h3>
+                <label class="prop-field">Nom
+                    <input class="input" type="text" id="propNom">
+                </label>
+                <label class="prop-field">Posició X
+                    <input class="input" type="number" id="propX" step="1">
+                </label>
+                <label class="prop-field">Posició Y
+                    <input class="input" type="number" id="propY" step="1">
+                </label>
+                <label class="prop-field"><span id="etiquetaTamany">Mida</span>
+                    <input class="input" type="number" id="propTamany" min="1" step="1">
+                </label>
+                <label class="prop-field">Color
+                    <input class="color-input" type="color" id="propColor">
+                </label>
+            </div>
+            <button class="btn btn-danger btn-small" th:disabled="${!potEscriure}" id="btnBorraTot" type="button">Borra
+                tots els objectes</button>
+        </div>
+    </div>
+    <div class="toolbar" th:if="${potEscriure}">
+        <h3>Eines</h3>
+        <div class="toolbar-row">
+            <select class="input" id="eines">
+                <option value="1">Cercle</option>
+                <option value="2">Quadrat</option>
+                <option value="3">Triangle</option>
+                <option value="4">Estrella</option>
+                <option value="5">Llapis</option>
+                <option value="6">Línia per punts</option>
+                <option value="7">Seleccionar / Editar</option>
+            </select>
+            <input class="color-input" type="color" id="color">
+            <button class="btn btn-secondary" type="button" id="btnComptagotes" aria-pressed="false"
+                title="Agafa el color d'una figura (Esc per cancel·lar)">Comptagotes</button>
+            <input class="input input-size" type="number" placeholder="Tamany/Radi" id="tamany" value="100">
+        </div>
+        <div class="toolbar-row">
+            <span class="paleta-titol">Colors recents:</span>
+            <div class="paleta" id="paletaRecents"></div>
+        </div>
+        <div class="toolbar-row">
+            <button class="btn btn-secondary" type="button" id="btnCopia" title="Copia (Ctrl+C)">Copia</button>
+            <button class="btn btn-secondary" type="button" id="btnEnganxa" title="Enganxa (Ctrl+V)">Enganxa</button>
+            <button class="btn btn-secondary" type="button" id="btnRetalla" title="Retalla (Ctrl+X)">Retalla</button>
+            <button class="btn btn-secondary" type="button" id="btnDuplica" title="Duplica (Ctrl+D)">Duplica</button>
+        </div>
+        <div class="toolbar-row">
+            <button class="btn btn-secondary" type="button" id="btnDesfer">Desfés</button>
+            <button class="btn btn-secondary" type="button" id="btnRefer">Refés</button>
+            <button class="btn btn-primary" type="button" id="btnDesa">Desa</button>
+        </div>
+    </div>
+    <div class="io-bar">
+        <h3>Exporta i importa</h3>
+        <div class="toolbar-row">
+            <button class="btn btn-secondary" type="button" id="btnExportaSvg" title="Descarrega el dibuix com a SVG">Exporta SVG</button>
+            <button class="btn btn-secondary" type="button" id="btnExportaJson" title="Descarrega el dibuix com a JSON">Exporta JSON</button>
+            <button class="btn btn-secondary" type="button" id="btnImporta" th:if="${potEscriure}"
+                title="Substitueix el contingut per un dibuix en JSON">Importa JSON</button>
+            <input type="file" id="fitxerImporta" accept=".json,application/json" hidden th:if="${potEscriure}">
+        </div>
+        <p class="save-status" id="missatgeIO"></p>
+    </div>
+    <div class="versions-panel" id="panellVersions" style="display:none">
+        <h3>Historial de versions</h3>
+        <p class="version-actual">
+            Versió actual: <strong id="versionActual"></strong>
+        </p>
+        <p id="missatgeVersions" class="save-status"></p>
+        <p id="versionsBuit">Encara no hi ha versions anteriors.</p>
+        <ul id="versions"></ul>
+    </div>
+    <dialog class="share-dialog ajuda-dialog" id="dialegAjuda" aria-labelledby="titolAjuda">
+        <h3 id="titolAjuda">Dreceres de teclat</h3>
+        <p class="hint">Al Mac, utilitza ⌘ en comptes de Ctrl.</p>
+        <table class="tbl">
+            <tbody>
+                <tr><th colspan="2">General</th></tr>
+                <tr><td><kbd>?</kbd></td><td>Obre o tanca aquesta ajuda</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Treu la selecció, cancel·la el comptagotes o tanca l'ajuda</td></tr>
+                <tr><td><kbd>Ctrl</kbd> + roda</td><td>Zoom del llenç</td></tr>
+                <tr><td><kbd>Espai</kbd> o <kbd>Alt</kbd> + arrossegar</td><td>Desplaça el llenç (també amb el botó del mig)</td></tr>
+                <tr><td>Dos dits</td><td>Pantalla tàctil: pessiga per fer zoom i arrossega per desplaçar el llenç (en mode lectura, amb un dit)</td></tr>
+            </tbody>
+            <tbody th:if="${potEscriure}">
+                <tr><th colspan="2">Edició</th></tr>
+                <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Desfés</td></tr>
+                <tr><td><kbd>Ctrl</kbd> + <kbd>Y</kbd> o <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Z</kbd></td><td>Refés</td></tr>
+                <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd></td><td>Selecciona tots els objectes</td></tr>
+                <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Copia, retalla i enganxa</td></tr>
+                <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Duplica la selecció</td></tr>
+                <tr><td><kbd>Supr</kbd> o <kbd>Retrocés</kbd></td><td>Esborra la selecció</td></tr>
+                <tr><td><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></td><td>Mou la selecció 1 px</td></tr>
+                <tr><td><kbd>Maj</kbd> + fletxes</td><td>Mou la selecció 10 px</td></tr>
+                <tr><td><kbd>Maj</kbd> + clic</td><td>Afegeix o treu un objecte de la selecció</td></tr>
+                <tr><td>Roda sobre la selecció</td><td>Canvia la mida dels objectes seleccionats</td></tr>
+                <tr><td>Doble toc</td><td>Pantalla tàctil: acaba la línia per punts</td></tr>
+            </tbody>
+        </table>
+        <button class="btn btn-primary" type="button" id="btnTancaAjuda">Tanca</button>
+    </dialog>
+
+    <script th:inline="javascript">
+        const esPropietari = /*[[${esPropietari}]]*/ true;
+        const potEscriure = /*[[${potEscriure}]]*/ true;
+        const formesGuardades = /*[[${dibuix?.formes}]]*/ null;
+        const dibuixId = /*[[${id}]]*/ 0;
+    </script>
+    <script src="/js/editor.js"></script>
+</body>
+
+</html>

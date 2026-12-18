@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Document</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth">
+<h1 class="auth-title">Registrar-se</h1>
+<p th:if="${message}" th:text="${message}" class="message-error"></p>
+<form method="post" class="auth-form">
+    Nom complet: <input class="input" type="text" name="nom">
+    <br>
+    Nom d'usuari: <input class="input" type="text" name="username">
+    <br>
+    Password: <input class="input" type="password" name="password">
+    <br>
+    Repeteix la password: <input class="input" type="password" name="password2">
+    <br>
+    <input class="btn btn-primary" type="submit">
+    <p>Ja tens un compte? <a href="/login">Inicia sessió</a></p>
+</form>
+</body>
+</html>

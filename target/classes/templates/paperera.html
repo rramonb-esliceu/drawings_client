@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <title>Paperera</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="dashboard">
+    <h1 class="page-title">Paperera</h1>
+    <a class="logout" href="/logout"><button class="btn btn-secondary">Tanca la sessió</button></a>
+    <a class="filter" href="/llista">Tornar als dibuixos</a>
+
+    <p th:if="${#lists.isEmpty(llistaDibuixos)}">La paperera està buida.</p>
+
+    <table class="tbl" th:unless="${#lists.isEmpty(llistaDibuixos)}">
+        <thead>
+            <tr>
+                <th>Nom del dibuix</th>
+                <th>Nº d'objetes</th>
+                <th>Creació</th>
+                <th>Darrera modificació</th>
+                <th>Acció</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="dibuix : ${llistaDibuixos}">
+                <td th:text="${dibuix.nom}"></td>
+                <td th:text="${#lists.size(dibuix.formes)}"></td>
+                <td th:text="${#temporals.format(dibuix.dataCreacio, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                <td th:text="${#temporals.format(dibuix.dataModificacio, 'dd/MM/yyyy HH:mm:ss')}"></td>
+                <td class="actions-cell">
+                    <div class="actions">
+                        <form class="inline-form" method="post"
+                              th:action="@{/paperera/restaura/{id}(id=${dibuix.id})}">
+                            <button class="btn btn-small" type="submit">Restaurar</button>
+                        </form>
+                        <form class="inline-form" method="post"
+                              th:action="@{/paperera/elimina/{id}(id=${dibuix.id})}"
+                              onsubmit="return confirm('Aquesta acció elimina el dibuix i tot el seu historial de forma definitiva. Vols continuar?');">
+                            <button class="btn btn-small btn-danger" type="submit">Eliminar definitivament</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</body>
+</html>
